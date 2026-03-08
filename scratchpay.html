@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScratchPay - Instant Reward System</title>
+    <!-- Razorpay Payment Gateway -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B35;
+            --secondary: #004E89;
+            --success: #1ABC9C;
+            --light: #F7F9FC;
+            --dark: #1a1a1a;
+            --gold: #FFD700;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--dark);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 15px 30px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-btn:hover:not(.active) {
+            background: var(--light);
+            color: var(--secondary);
+        }
+
+        /* Main Content */
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            min-height: 600px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Scratch Card Page */
+        .scratch-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .scratch-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .scratch-header h1 {
+            font-size: 42px;
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+
+        .scratch-header p {
+            font-size: 18px;
+            color: #666;
+        }
+
+        .scratch-card-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            aspect-ratio: 16/10;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scratch-card-bg {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--gold) 0%, #FFA500 100%);
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(255, 107, 53, 0.25);
+        }
+
+        .reward-display {
+            position: absolute;
+            z-index: 1;
+            text-align: center;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .reward-display.hidden {
+            display: none;
+        }
+
+        .reward-label {
+            font-size: 22px;
+            color: var(--secondary);
+            font-weight: 800;
+            margin-bottom: 20px;
+            letter-spacing: 1.5px;
+            animation: scaleUp 0.6s ease;
+        }
+
+        .reward-amount {
+            font-size: 75px;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.2), 0 0 30px rgba(255, 107, 53, 0.4);
+            line-height: 1;
+            margin-bottom: 20px;
+            animation: popIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .reward-currency {
+            font-size: 30px;
+            margin-left: 8px;
+        }
+
+        .reward-range-info {
+            font-size: 14px;
+            color: var(--secondary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid rgba(0, 78, 137, 0.2);
+            animation: slideUp 0.7s ease 0.3s both;
+        }
+
+        .range-item {
+            font-size: 13px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .range-item strong {
+            color: var(--primary);
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .range-divider {
+            color: var(--secondary);
+            opacity: 0.5;
+            font-weight: 300;
+        }
+
+        @keyframes scaleUp {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) rotateZ(-10deg);
+            }
+            50% {
+                transform: scale(1.1) rotateZ(5deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotateZ(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .scratch-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 25px;
+            cursor: pointer;
+            background: repeating-linear-gradient(
+                45deg,
+                #888,
+                #888 10px,
+                #999 10px,
+                #999 20px
+            );
+            z-index: 2;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .scratch-instruction {
+            text-align: center;
+            font-size: 18px;
+            color: white;
+            font-weight: 700;
+            z-index: 3;
+            pointer-events: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 14px 35px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #FF8C42);
+            color: white;
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--secondary);
+            border: 2px solid var(--secondary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .congrats-message {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            animation: bounceIn 0.6s ease;
+        }
+
+        .congrats-message.show {
+            display: block;
+        }
+
+        .congrats-message h2 {
+            font-size: 32px;
+            color: var(--success);
+            margin-bottom: 10px;
+        }
+
+        .congrats-message p {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .reward-display-below {
+            margin: 25px 0;
+            animation: slideUp 0.7s ease;
+        }
+
+        .reward-display-below.hidden {
+            display: none;
+        }
+
+        .reward-amount-display {
+            font-size: 68px;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.15), 0 0 25px rgba(255, 107, 53, 0.3);
+            line-height: 1;
+            margin: 20px 0;
+            animation: popIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .reward-amount-display .reward-currency {
+            font-size: 32px;
+            margin-right: 5px;
+        }
+
+        .reward-range-info-below {
+            font-size: 13px;
+            color: var(--secondary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid rgba(0, 78, 137, 0.15);
+        }
+
+        .reward-credited {
+            font-size: 14px;
+            color: #999;
+            margin-top: 15px;
+            font-style: italic;
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Admin Dashboard */
+        .admin-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 1000px) {
+            .admin-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .admin-section {
+            background: var(--light);
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        .admin-section h2 {
+            font-size: 24px;
+            color: var(--secondary);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admin-section h2::before {
+            content: '';
+            width: 4px;
+            height: 28px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .reward-input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .links-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .link-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .link-info {
+            flex: 1;
+        }
+
+        .link-code {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .link-reward {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .link-status {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .status-unused {
+            background: #E8F5E9;
+            color: #2E7D32;
+        }
+
+        .status-used {
+            background: #FFEBEE;
+            color: #C62828;
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background: #FF5722;
+            transform: scale(1.05);
+        }
+
+        .copy-btn.copied {
+            background: var(--success);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .no-links-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .success-message {
+            background: #E8F5E9;
+            color: #2E7D32;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 25px;
+                min-height: auto;
+            }
+
+            .scratch-header h1 {
+                font-size: 32px;
+            }
+
+            .scratch-header p {
+                font-size: 16px;
+            }
+
+            .scratch-card-wrapper {
+                max-width: 100%;
+                margin: 0 auto;
+            }
+
+            .reward-label {
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+
+            .reward-amount {
+                font-size: 52px;
+            }
+
+            .reward-currency {
+                font-size: 24px;
+            }
+
+            .reward-range-info {
+                font-size: 12px;
+                gap: 12px;
+                margin-top: 12px;
+                padding-top: 12px;
+            }
+
+            .range-item {
+                font-size: 12px;
+            }
+
+            .range-item strong {
+                font-size: 14px;
+            }
+
+            .reward-amount-display {
+                font-size: 52px;
+            }
+
+            .reward-amount-display .reward-currency {
+                font-size: 24px;
+            }
+
+            .reward-range-info-below {
+                font-size: 11px;
+                gap: 10px;
+                margin-top: 12px;
+                padding-top: 12px;
+            }
+
+            .scratch-instruction {
+                font-size: 16px;
+            }
+
+            .action-buttons {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .btn {
+                padding: 12px 25px;
+                font-size: 14px;
+                flex: 1;
+                min-width: 140px;
+            }
+
+            .navbar {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+            }
+
+            .nav-btn {
+                flex: 1;
+            }
+
+            .admin-container {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 20px;
+                border-radius: 15px;
+            }
+
+            .scratch-container {
+                gap: 25px;
+            }
+
+            .scratch-header h1 {
+                font-size: 26px;
+            }
+
+            .scratch-card-wrapper {
+                max-width: 100%;
+                margin: 0 auto;
+            }
+
+            .reward-label {
+                font-size: 14px;
+                margin-bottom: 8px;
+            }
+
+            .reward-amount {
+                font-size: 44px;
+            }
+
+            .reward-currency {
+                font-size: 20px;
+            }
+
+            .reward-range-info {
+                font-size: 11px;
+                gap: 8px;
+                margin-top: 10px;
+                padding-top: 10px;
+            }
+
+            .range-item {
+                font-size: 11px;
+            }
+
+            .range-item strong {
+                font-size: 13px;
+            }
+
+            .reward-amount-display {
+                font-size: 44px;
+            }
+
+            .reward-amount-display .reward-currency {
+                font-size: 20px;
+            }
+
+            .reward-range-info-below {
+                font-size: 10px;
+                gap: 6px;
+                margin-top: 10px;
+                padding-top: 10px;
+            }
+
+            .scratch-instruction {
+                font-size: 14px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                width: 100%;
+                gap: 10px;
+            }
+
+            .btn {
+                width: 100%;
+                padding: 12px 20px;
+                font-size: 13px;
+            }
+
+            .congrats-message h2 {
+                font-size: 24px;
+            }
+
+            .congrats-message p {
+                font-size: 14px;
+            }
+
+            .admin-section {
+                padding: 20px;
+            }
+
+            .admin-section h2 {
+                font-size: 20px;
+            }
+
+            .form-group input,
+            .form-group select {
+                padding: 10px;
+                font-size: 13px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-number {
+                font-size: 28px;
+            }
+
+            .stat-label {
+                font-size: 12px;
+            }
+        }
+
+        /* Scrollbar styling */
+        .links-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .links-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .links-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .links-list::-webkit-scrollbar-thumb:hover {
+            background: #FF5722;
+        }
+
+        /* Admin Tabs Styling */
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #E0E0E0;
+            overflow-x: auto;
+        }
+
+        .admin-tab-btn {
+            padding: 12px 20px;
+            border: none;
+            background: transparent;
+            color: #666;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .admin-tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .admin-tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .admin-tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .admin-tab-content.active {
+            display: block;
+        }
+
+        /* Wallet Styles */
+        .wallet-status {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .wallet-balance-card {
+            background: linear-gradient(135deg, var(--primary) 0%, #FF8C42 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3);
+            min-width: 250px;
+        }
+
+        .balance-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .balance-amount {
+            font-size: 48px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .balance-status {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Settings Card */
+        .settings-card {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .setting-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #E0E0E0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-label {
+            flex: 1;
+        }
+
+        .setting-label strong {
+            display: block;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+
+        .setting-value {
+            font-weight: 600;
+            color: var(--primary);
+            text-align: right;
+        }
+
+        /* Transactions List */
+        .transactions-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .transaction-item {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--success);
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-link {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+
+        .transaction-details {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .transaction-amount {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--primary);
+            text-align: right;
+        }
+
+        .transaction-time {
+            font-size: 11px;
+            color: #999;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .no-transactions-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* Stats Grid Large */
+        .stats-grid-large {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Danger Card */
+        .danger-card {
+            background: #FFEBEE;
+            border: 2px solid #EF5350;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        /* Admin Container Full */
+        .admin-container-full {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        /* Responsive Admin Tabs */
+        @media (max-width: 768px) {
+            .admin-tabs {
+                gap: 5px;
+            }
+
+            .admin-tab-btn {
+                padding: 10px 15px;
+                font-size: 12px;
+            }
+
+            .wallet-balance-card {
+                padding: 20px;
+            }
+
+            .balance-amount {
+                font-size: 36px;
+            }
+
+            .stats-grid-large {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .setting-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .setting-value {
+                text-align: left;
+                margin-top: 5px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .admin-tabs {
+                gap: 3px;
+            }
+
+            .admin-tab-btn {
+                padding: 8px 12px;
+                font-size: 11px;
+            }
+
+            .wallet-balance-card {
+                padding: 15px;
+            }
+
+            .balance-amount {
+                font-size: 28px;
+            }
+
+            .stats-grid-large {
+                grid-template-columns: 1fr;
+            }
+
+            .transaction-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .transaction-amount {
+                margin-top: 10px;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <div class="navbar">
+            <div class="logo">💳 ScratchPay</div>
+            <div class="nav-buttons">
+                <button class="nav-btn active" onclick="switchPage('scratch')">Student</button>
+                <button class="nav-btn" onclick="switchPage('admin')">Admin</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Student Scratch Card Page -->
+            <div id="scratch" class="page active">
+                <div class="scratch-container">
+                    <div class="scratch-header">
+                        <h1>🎉 Your Lucky Scratch Card!</h1>
+                        <p>Scratch the card below to reveal your reward</p>
+                    </div>
+
+                    <div class="scratch-card-wrapper">
+                        <div class="scratch-card-bg">
+                            <canvas id="scratchCanvas" class="scratch-canvas"></canvas>
+                            <div class="scratch-instruction" id="scratchInstruction">👆 Scratch Here</div>
+                        </div>
+                    </div>
+
+                    <div class="congrats-message" id="congratsMessage">
+                        <h2>🎊 Congratulations! 🎊</h2>
+                        <p>You Have Won</p>
+                        <div class="reward-display-below hidden" id="rewardDisplayBelow">
+                            <div class="reward-amount-display">
+                                <span class="reward-currency">₹</span><span id="rewardValueDisplay">0</span>
+                            </div>
+                            <div class="reward-range-info-below">
+                                <span class="range-item">Min: <strong>₹50</strong></span>
+                                <span class="range-divider">|</span>
+                                <span class="range-item">Max: <strong>₹350</strong></span>
+                            </div>
+                        </div>
+                        <p class="reward-credited">Your reward has been credited to your UPI account</p>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="paymentBtn" onclick="initiatePayment()" disabled>
+                            💰 Claim Reward
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetCard()">
+                            🔄 New Card
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard Page -->
+            <div id="admin" class="page">
+                <!-- Admin Tabs -->
+                <div class="admin-tabs">
+                    <button class="admin-tab-btn active" onclick="switchAdminTab('links')">📋 Manage Links</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('razorpay')">💳 Razorpay Wallet</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('transactions')">📊 Transactions</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('settings')">⚙️ Settings</button>
+                </div>
+
+                <!-- TAB 1: Links Management -->
+                <div id="linksTab" class="admin-tab-content active">
+                    <div class="admin-container">
+                        <!-- Generate Links Section -->
+                        <div class="admin-section">
+                            <h2>Generate Scratch Links</h2>
+                            <div class="success-message" id="successMessage">✓ Link generated successfully!</div>
+
+                            <div class="form-group">
+                                <label>Reward Amount (₹)</label>
+                                <div class="reward-input-group">
+                                    <div>
+                                        <label style="font-size: 12px; margin-bottom: 5px;">Min</label>
+                                        <input type="number" id="minReward" placeholder="Min" value="50" min="1">
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; margin-bottom: 5px;">Max</label>
+                                        <input type="number" id="maxReward" placeholder="Max" value="350" min="1">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Number of Links</label>
+                                <input type="number" id="numLinks" placeholder="5" value="5" min="1" max="100">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Campaign Name (Optional)</label>
+                                <input type="text" id="campaignName" placeholder="e.g., Hackathon 2024">
+                            </div>
+
+                            <button class="btn btn-primary" style="width: 100%;" onclick="generateLinks()">
+                                ✨ Generate Links
+                            </button>
+
+                            <div class="stats-grid" style="margin-top: 30px;">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="totalLinks">0</div>
+                                    <div class="stat-label">Total Links</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="usedLinks">0</div>
+                                    <div class="stat-label">Used Links</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Links List Section -->
+                        <div class="admin-section">
+                            <h2>Generated Links</h2>
+                            <div class="links-list" id="linksList">
+                                <div class="no-links-message">No links generated yet</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Razorpay Wallet -->
+                <div id="razorpayTab" class="admin-tab-content">
+                    <div class="admin-container-full">
+                        <!-- Wallet Balance -->
+                        <div class="admin-section">
+                            <h2>Razorpay Wallet</h2>
+                            
+                            <div class="wallet-status">
+                                <div class="wallet-balance-card">
+                                    <div class="balance-label">Current Balance</div>
+                                    <div class="balance-amount">₹<span id="walletBalance">0</span></div>
+                                    <div class="balance-status" id="walletStatus">⚠️ Not Connected</div>
+                                </div>
+                            </div>
+
+                            <!-- Account Setup -->
+                            <div style="margin-top: 30px;">
+                                <h3 style="color: var(--secondary); margin-bottom: 20px;">Account Setup</h3>
+                                
+                                <div class="form-group">
+                                    <label>Razorpay Key ID</label>
+                                    <input type="text" id="razorpayKeyId" placeholder="rzp_test_XXXXXXX">
+                                    <small style="color: #999;">Get from: Razorpay Dashboard → Settings → API Keys</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Razorpay Key Secret (Optional - Backend Only)</label>
+                                    <input type="password" id="razorpayKeySecret" placeholder="••••••••••••">
+                                    <small style="color: #999;">For backend verification (never share publicly)</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Account Holder Name</label>
+                                    <input type="text" id="accountHolderName" placeholder="Your Name/Company">
+                                </div>
+
+                                <button class="btn btn-primary" style="width: 100%;" onclick="saveRazorpaySettings()">
+                                    ✓ Save & Connect
+                                </button>
+                            </div>
+
+                            <!-- Fund Management -->
+                            <div style="margin-top: 40px;">
+                                <h3 style="color: var(--secondary); margin-bottom: 20px;">Fund Management</h3>
+                                
+                                <div class="form-group">
+                                    <label>Add Funds to Wallet</label>
+                                    <input type="number" id="fundAmount" placeholder="₹0" min="100" step="100">
+                                </div>
+
+                                <button class="btn btn-primary" style="width: 100%; margin-bottom: 15px;" onclick="addFunds()">
+                                    💰 Add Funds (Opens Razorpay)
+                                </button>
+
+                                <button class="btn btn-secondary" style="width: 100%;" onclick="withdrawFunds()">
+                                    🏦 Withdraw Funds
+                                </button>
+
+                                <div style="margin-top: 20px; padding: 15px; background: #E3F2FD; border-radius: 8px;">
+                                    <p style="font-size: 12px; color: #1976D2;">
+                                        💡 <strong>Tip:</strong> Add funds once, then distribute as many links as you want. 
+                                        Start with ₹5,000 for testing.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Transaction History -->
+                <div id="transactionsTab" class="admin-tab-content">
+                    <div class="admin-container-full">
+                        <div class="admin-section">
+                            <h2>Transaction History</h2>
+
+                            <!-- Summary Stats -->
+                            <div class="stats-grid-large">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="totalTransactions">0</div>
+                                    <div class="stat-label">Total Transactions</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="totalDistributed">₹0</div>
+                                    <div class="stat-label">Total Distributed</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="averageReward">₹0</div>
+                                    <div class="stat-label">Average Reward</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-number" id="successRate">0%</div>
+                                    <div class="stat-label">Success Rate</div>
+                                </div>
+                            </div>
+
+                            <!-- Transactions List -->
+                            <div style="margin-top: 30px;">
+                                <h3 style="color: var(--secondary); margin-bottom: 15px;">Recent Payouts</h3>
+                                <div class="transactions-list" id="transactionsList">
+                                    <div class="no-transactions-message">No transactions yet</div>
+                                </div>
+                            </div>
+
+                            <!-- Export Options -->
+                            <div style="margin-top: 30px;">
+                                <button class="btn btn-secondary" onclick="exportTransactions()">
+                                    📥 Export as CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Settings -->
+                <div id="settingsTab" class="admin-tab-content">
+                    <div class="admin-container-full">
+                        <div class="admin-section">
+                            <h2>Settings & Configuration</h2>
+
+                            <!-- Razorpay Settings -->
+                            <h3 style="color: var(--secondary); margin: 30px 0 20px 0;">Razorpay Configuration</h3>
+                            
+                            <div class="settings-card">
+                                <div class="setting-item">
+                                    <div class="setting-label">
+                                        <strong>API Key ID:</strong>
+                                        <small style="color: #999;">Public identifier for payment processing</small>
+                                    </div>
+                                    <div class="setting-value" id="settingKeyId">Not configured</div>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-label">
+                                        <strong>Account Holder:</strong>
+                                        <small style="color: #999;">Name linked to Razorpay account</small>
+                                    </div>
+                                    <div class="setting-value" id="settingAccountHolder">Not configured</div>
+                                </div>
+
+                                <div class="setting-item">
+                                    <div class="setting-label">
+                                        <strong>Connection Status:</strong>
+                                        <small style="color: #999;">Shows if Razorpay is properly configured</small>
+                                    </div>
+                                    <div class="setting-value" id="settingStatus">⚠️ Disconnected</div>
+                                </div>
+                            </div>
+
+                            <!-- General Settings -->
+                            <h3 style="color: var(--secondary); margin: 30px 0 20px 0;">Reward Settings</h3>
+                            
+                            <div class="form-group">
+                                <label>Default Minimum Reward (₹)</label>
+                                <input type="number" id="defaultMinReward" value="50" min="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Default Maximum Reward (₹)</label>
+                                <input type="number" id="defaultMaxReward" value="350" min="1">
+                            </div>
+
+                            <!-- Danger Zone -->
+                            <h3 style="color: var(--secondary); margin: 30px 0 20px 0;">Danger Zone</h3>
+                            
+                            <div class="danger-card">
+                                <div style="margin-bottom: 15px;">
+                                    <strong>Clear All Data</strong>
+                                    <p style="font-size: 12px; color: #999;">This will delete all links and transactions. Cannot be undone!</p>
+                                </div>
+                                <button class="btn" style="background: #D32F2F; color: white; width: 100%;" 
+                                    onclick="if(confirm('Delete all data? This cannot be undone!')) clearAllData()">
+                                    🗑️ Clear All Data
+                                </button>
+                            </div>
+
+                            <!-- Save Button -->
+                            <button class="btn btn-primary" style="width: 100%; margin-top: 30px;" onclick="saveSettings()">
+                                ✓ Save Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the application
+        let scratchData = {
+            isScratched: false,
+            rewardAmount: 0,
+            cardId: generateCardId()
+        };
+
+        let linksDatabase = JSON.parse(localStorage.getItem('scratchPayLinks')) || [];
+
+        // Canvas Setup for Scratch Card
+        function initializeCanvas() {
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+
+            // Draw scratch texture
+            ctx.fillStyle = '#888888';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Add texture pattern
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${Math.random() * 0.3})`;
+                ctx.fillRect(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    20,
+                    20
+                );
+            }
+
+            let isDrawing = false;
+
+            function scratch(x, y) {
+                const rect = canvas.getBoundingClientRect();
+                const actualX = x - rect.left;
+                const actualY = y - rect.top;
+
+                ctx.clearRect(actualX - 25, actualY - 25, 50, 50);
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(actualX, actualY, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                checkScratchProgress();
+            }
+
+            canvas.addEventListener('mousedown', () => { isDrawing = true; });
+            canvas.addEventListener('mouseup', () => { isDrawing = false; });
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                scratch(e.clientX, e.clientY);
+            });
+
+            // Touch support
+            canvas.addEventListener('touchstart', () => { isDrawing = true; });
+            canvas.addEventListener('touchend', () => { isDrawing = false; });
+            canvas.addEventListener('touchmove', (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                scratch(touch.clientX, touch.clientY);
+            });
+        }
+
+        function checkScratchProgress() {
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d');
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+
+            let transparentPixels = 0;
+            for (let i = 3; i < data.length; i += 4) {
+                if (data[i] < 128) transparentPixels++;
+            }
+
+            const scratchPercentage = (transparentPixels / (data.length / 4)) * 100;
+
+            if (scratchPercentage > 40 && !scratchData.isScratched) {
+                revealReward();
+            }
+        }
+
+        function revealReward() {
+            scratchData.isScratched = true;
+            scratchData.rewardAmount = getRandomReward(50, 350);
+
+            // Hide scratch instruction
+            document.getElementById('scratchInstruction').style.display = 'none';
+            
+            // Show reward display below congratulations
+            document.getElementById('rewardDisplayBelow').classList.remove('hidden');
+            document.getElementById('rewardValueDisplay').textContent = scratchData.rewardAmount;
+            
+            // Show congratulations message
+            document.getElementById('congratsMessage').classList.add('show');
+            
+            // Enable payment button
+            document.getElementById('paymentBtn').disabled = false;
+
+            // Confetti effect
+            createConfetti();
+        }
+
+        function getRandomReward(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function createConfetti() {
+            const colors = ['#FF6B35', '#004E89', '#1ABC9C', '#FFD700'];
+            for (let i = 0; i < 30; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.left = Math.random() * window.innerWidth + 'px';
+                confetti.style.top = '-10px';
+                confetti.style.borderRadius = '50%';
+                document.body.appendChild(confetti);
+
+                const duration = Math.random() * 2 + 2;
+                confetti.animate([
+                    { transform: 'translateY(0)', opacity: 1 },
+                    { transform: 'translateY(' + window.innerHeight + 'px)', opacity: 0 }
+                ], {
+                    duration: duration * 1000,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                }).onfinish = () => confetti.remove();
+            }
+        }
+
+        function initiatePayment() {
+            // Check if Razorpay is configured properly
+            const razorpaySettings = JSON.parse(localStorage.getItem('razorpaySettings')) || {};
+            
+            // Use real Razorpay only if admin has configured valid Key ID
+            if (razorpaySettings.isConnected && razorpaySettings.keyId && razorpaySettings.keyId.includes('rzp_')) {
+                processRazorpayPayment();
+            } else {
+                // Use mock payment if Razorpay not configured
+                processMockPayment();
+            }
+        }
+
+        function processRazorpayPayment() {
+            const razorpaySettings = JSON.parse(localStorage.getItem('razorpaySettings')) || {};
+            
+            // Get phone number for UPI payment
+            const phoneNumber = prompt("Enter your phone number (10 digits):", "");
+            
+            if (!phoneNumber || phoneNumber.length < 10) {
+                alert("Please enter a valid 10-digit phone number");
+                return;
+            }
+
+            const options = {
+                key: razorpaySettings.keyId, // Use admin's configured Key ID
+                amount: scratchData.rewardAmount * 100, // Amount in paise
+                currency: "INR",
+                name: "ScratchPay",
+                description: "Instant Scratch Card Reward",
+                prefill: {
+                    contact: phoneNumber,
+                    email: "user@scratchpay.com"
+                },
+                theme: {
+                    color: "#FF6B35"
+                },
+                method: {
+                    upi: true,
+                    netbanking: true,
+                    card: true
+                },
+                handler: function(response) {
+                    // Payment successful
+                    markPaymentSuccess(response.razorpay_payment_id);
+                    showPaymentSuccess();
+                },
+                modal: {
+                    ondismiss: function() {
+                        alert("Payment cancelled. Click Claim Reward again to retry.");
+                        document.getElementById('paymentBtn').disabled = false;
+                    }
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.open();
+        }
+
+        function processMockPayment() {
+            // Ask for phone number (just for demo purposes)
+            const phoneNumber = prompt("Enter your phone number (for demo):", "9999999999");
+            if (!phoneNumber) {
+                return;
+            }
+
+            // Mock payment for development/testing
+            document.getElementById('congratsMessage').classList.add('show');
+            document.getElementById('paymentBtn').disabled = true;
+            
+            // Simulate payment processing
+            setTimeout(() => {
+                alert(`✓ Payment Successful (Demo Mode)!\n\n₹${scratchData.rewardAmount} transferred to your UPI account.\n\nPhone: ${phoneNumber}\nCard ID: ${scratchData.cardId}\n\n⚠️ This is a test/demo transaction.\nTo use REAL payments, admin must:\n1. Go to Admin → Razorpay Wallet\n2. Enter their Razorpay API Key ID\n3. Click "Save & Connect"`);
+                markPaymentSuccess('DEMO_' + scratchData.cardId);
+            }, 500);
+        }
+
+        function markPaymentSuccess(paymentId) {
+            // Mark the card as used in database
+            const paymentRecord = {
+                cardId: scratchData.cardId,
+                amount: scratchData.rewardAmount,
+                paymentId: paymentId,
+                timestamp: new Date().toISOString(),
+                status: 'completed'
+            };
+
+            // Save to localStorage (in production, send to backend)
+            let payments = JSON.parse(localStorage.getItem('scratchPayPayments')) || [];
+            payments.push(paymentRecord);
+            localStorage.setItem('scratchPayPayments', JSON.stringify(payments));
+
+            // Mark link as used
+            let links = JSON.parse(localStorage.getItem('scratchPayLinks')) || [];
+            links = links.map(link => {
+                if (link.id === scratchData.cardId) {
+                    link.used = true;
+                }
+                return link;
+            });
+            localStorage.setItem('scratchPayLinks', JSON.stringify(links));
+
+            // Deduct from Razorpay wallet balance
+            let settings = JSON.parse(localStorage.getItem('razorpaySettings')) || {};
+            if (settings.isConnected) {
+                settings.walletBalance -= scratchData.rewardAmount;
+                localStorage.setItem('razorpaySettings', JSON.stringify(settings));
+            }
+        }
+
+        function showPaymentSuccess() {
+            // Show success message
+            const successMsg = document.createElement('div');
+            successMsg.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: white;
+                padding: 40px;
+                border-radius: 15px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+                z-index: 9999;
+                text-align: center;
+                min-width: 300px;
+            `;
+            successMsg.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 20px;">✓</div>
+                <h2 style="color: #1ABC9C; margin-bottom: 10px;">Payment Successful!</h2>
+                <p style="color: #666; font-size: 16px; margin-bottom: 15px;">
+                    ₹${scratchData.rewardAmount} has been transferred to your UPI account
+                </p>
+                <p style="color: #999; font-size: 12px;">
+                    Transaction ID: ${scratchData.cardId}
+                </p>
+                <button onclick="this.parentElement.remove(); location.reload();" style="
+                    background: #FF6B35;
+                    color: white;
+                    border: none;
+                    padding: 12px 30px;
+                    border-radius: 8px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    margin-top: 20px;
+                ">Done</button>
+            `;
+            document.body.appendChild(successMsg);
+        }
+
+        function resetCard() {
+            scratchData = {
+                isScratched: false,
+                rewardAmount: 0,
+                cardId: generateCardId()
+            };
+
+            document.getElementById('rewardDisplayBelow').classList.add('hidden');
+            document.getElementById('scratchInstruction').style.display = 'flex';
+            document.getElementById('congratsMessage').classList.remove('show');
+            document.getElementById('paymentBtn').disabled = true;
+
+            initializeCanvas();
+        }
+
+        // Admin Functions
+        function generateCardId() {
+            return 'SCR' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        }
+
+        function generateLinks() {
+            const minReward = parseInt(document.getElementById('minReward').value) || 50;
+            const maxReward = parseInt(document.getElementById('maxReward').value) || 350;
+            const numLinks = parseInt(document.getElementById('numLinks').value) || 5;
+            const campaignName = document.getElementById('campaignName').value || 'General';
+
+            const newLinks = [];
+            for (let i = 0; i < numLinks; i++) {
+                newLinks.push({
+                    id: generateCardId(),
+                    campaign: campaignName,
+                    minReward,
+                    maxReward,
+                    used: false,
+                    createdAt: new Date().toLocaleDateString(),
+                    url: `scratchpay.com/reward/${generateCardId()}`
+                });
+            }
+
+            linksDatabase.push(...newLinks);
+            localStorage.setItem('scratchPayLinks', JSON.stringify(linksDatabase));
+
+            // Show success message
+            const successMsg = document.getElementById('successMessage');
+            successMsg.classList.add('show');
+            setTimeout(() => successMsg.classList.remove('show'), 3000);
+
+            // Clear form
+            document.getElementById('campaignName').value = '';
+
+            updateLinksList();
+            updateStats();
+        }
+
+        function updateLinksList() {
+            const linksList = document.getElementById('linksList');
+            
+            if (linksDatabase.length === 0) {
+                linksList.innerHTML = '<div class="no-links-message">No links generated yet</div>';
+                return;
+            }
+
+            linksList.innerHTML = linksDatabase.map((link, index) => `
+                <div class="link-item">
+                    <div class="link-info">
+                        <div class="link-code">${link.url}</div>
+                        <div class="link-reward">₹${link.minReward} - ₹${link.maxReward} | ${link.campaign}</div>
+                    </div>
+                    <div class="link-status">
+                        <span class="status-badge ${link.used ? 'status-used' : 'status-unused'}">
+                            ${link.used ? '✓ Used' : '○ Unused'}
+                        </span>
+                        <button class="copy-btn" onclick="copyLink('${link.url}', this)">Copy</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyLink(url, btn) {
+            navigator.clipboard.writeText(url).then(() => {
+                const original = btn.textContent;
+                btn.textContent = '✓ Copied';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = original;
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        function updateStats() {
+            const total = linksDatabase.length;
+            const used = linksDatabase.filter(l => l.used).length;
+
+            document.getElementById('totalLinks').textContent = total;
+            document.getElementById('usedLinks').textContent = used;
+        }
+
+        // ========== RAZORPAY ADMIN PORTAL FUNCTIONS ==========
+
+        // Switch Admin Tabs
+        function switchAdminTab(tab) {
+            // Hide all tabs
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.admin-tab-btn').forEach(el => el.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tab + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+
+            // Update content when switching tabs
+            if (tab === 'transactions') {
+                updateTransactionsList();
+                updateTransactionStats();
+            } else if (tab === 'settings') {
+                updateSettingsDisplay();
+            } else if (tab === 'razorpay') {
+                updateWalletDisplay();
+            }
+        }
+
+        // Razorpay Settings
+        let razorpaySettings = JSON.parse(localStorage.getItem('razorpaySettings')) || {
+            keyId: '',
+            keySecret: '',
+            accountHolderName: '',
+            walletBalance: 0,
+            isConnected: false
+        };
+
+        // Save Razorpay Settings
+        function saveRazorpaySettings() {
+            const keyId = document.getElementById('razorpayKeyId').value;
+            const keySecret = document.getElementById('razorpayKeySecret').value;
+            const accountHolderName = document.getElementById('accountHolderName').value;
+
+            if (!keyId || !accountHolderName) {
+                alert('Please fill in all required fields (Key ID and Account Holder Name)');
+                return;
+            }
+
+            razorpaySettings = {
+                keyId: keyId,
+                keySecret: keySecret,
+                accountHolderName: accountHolderName,
+                walletBalance: razorpaySettings.walletBalance,
+                isConnected: true,
+                connectedAt: new Date().toISOString()
+            };
+
+            localStorage.setItem('razorpaySettings', JSON.stringify(razorpaySettings));
+
+            // Update UI
+            document.getElementById('walletStatus').innerHTML = '✓ Connected';
+            document.getElementById('walletStatus').style.color = 'var(--success)';
+
+            alert('✓ Razorpay settings saved successfully!\n\nKey ID: ' + keyId);
+        }
+
+        // Update Wallet Display
+        function updateWalletDisplay() {
+            if (razorpaySettings.isConnected) {
+                document.getElementById('walletBalance').textContent = razorpaySettings.walletBalance;
+                document.getElementById('walletStatus').innerHTML = '✓ Connected';
+                document.getElementById('walletStatus').style.color = 'var(--success)';
+                document.getElementById('razorpayKeyId').value = razorpaySettings.keyId;
+                document.getElementById('accountHolderName').value = razorpaySettings.accountHolderName;
+            }
+        }
+
+        // Add Funds (Simulate)
+        function addFunds() {
+            if (!razorpaySettings.isConnected) {
+                alert('Please configure Razorpay settings first');
+                return;
+            }
+
+            const amount = parseInt(document.getElementById('fundAmount').value);
+            if (!amount || amount < 100) {
+                alert('Please enter a valid amount (minimum ₹100)');
+                return;
+            }
+
+            // In production, this would open Razorpay checkout
+            alert(`In production, Razorpay payment page would open here for ₹${amount}\n\nFor demo: Simulating deposit...`);
+
+            // Simulate adding funds
+            razorpaySettings.walletBalance += amount;
+            localStorage.setItem('razorpaySettings', JSON.stringify(razorpaySettings));
+
+            document.getElementById('fundAmount').value = '';
+            document.getElementById('walletBalance').textContent = razorpaySettings.walletBalance;
+
+            alert(`✓ ₹${amount} added to wallet!\nNew Balance: ₹${razorpaySettings.walletBalance}`);
+        }
+
+        // Withdraw Funds
+        function withdrawFunds() {
+            if (!razorpaySettings.isConnected) {
+                alert('Please configure Razorpay settings first');
+                return;
+            }
+
+            if (razorpaySettings.walletBalance <= 0) {
+                alert('Insufficient balance to withdraw');
+                return;
+            }
+
+            const amount = prompt(`Enter amount to withdraw (Max: ₹${razorpaySettings.walletBalance}):`, '1000');
+            if (!amount) return;
+
+            const withdrawAmount = parseInt(amount);
+            if (withdrawAmount > razorpaySettings.walletBalance) {
+                alert('Insufficient balance');
+                return;
+            }
+
+            razorpaySettings.walletBalance -= withdrawAmount;
+            localStorage.setItem('razorpaySettings', JSON.stringify(razorpaySettings));
+
+            document.getElementById('walletBalance').textContent = razorpaySettings.walletBalance;
+            alert(`✓ Withdrawal initiated!\nAmount: ₹${withdrawAmount}\nNew Balance: ₹${razorpaySettings.walletBalance}\n\nThis will be processed to your bank account in 1-2 business days.`);
+        }
+
+        // Update Transactions List
+        function updateTransactionsList() {
+            let payments = JSON.parse(localStorage.getItem('scratchPayPayments')) || [];
+            const transactionsList = document.getElementById('transactionsList');
+
+            if (payments.length === 0) {
+                transactionsList.innerHTML = '<div class="no-transactions-message">No transactions yet</div>';
+                return;
+            }
+
+            transactionsList.innerHTML = payments.reverse().map(payment => `
+                <div class="transaction-item">
+                    <div class="transaction-info">
+                        <div class="transaction-link">Link: ${payment.cardId}</div>
+                        <div class="transaction-details">
+                            Phone: ${payment.cardId ? 'Student #' + payment.cardId.slice(-4) : 'Unknown'} | 
+                            Payment ID: ${payment.paymentId}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="transaction-amount">+₹${payment.amount}</div>
+                        <div class="transaction-time">${new Date(payment.timestamp).toLocaleDateString()}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update Transaction Stats
+        function updateTransactionStats() {
+            let payments = JSON.parse(localStorage.getItem('scratchPayPayments')) || [];
+
+            const totalTransactions = payments.length;
+            const totalDistributed = payments.reduce((sum, p) => sum + p.amount, 0);
+            const averageReward = totalTransactions > 0 ? Math.round(totalDistributed / totalTransactions) : 0;
+            const successRate = totalTransactions > 0 ? 100 : 0;
+
+            document.getElementById('totalTransactions').textContent = totalTransactions;
+            document.getElementById('totalDistributed').textContent = '₹' + totalDistributed;
+            document.getElementById('averageReward').textContent = '₹' + averageReward;
+            document.getElementById('successRate').textContent = successRate + '%';
+        }
+
+        // Update Settings Display
+        function updateSettingsDisplay() {
+            if (razorpaySettings.isConnected) {
+                document.getElementById('settingKeyId').textContent = razorpaySettings.keyId;
+                document.getElementById('settingAccountHolder').textContent = razorpaySettings.accountHolderName;
+                document.getElementById('settingStatus').innerHTML = '✓ Connected';
+                document.getElementById('settingStatus').style.color = 'var(--success)';
+            }
+        }
+
+        // Save Settings
+        function saveSettings() {
+            const defaultMin = parseInt(document.getElementById('defaultMinReward').value);
+            const defaultMax = parseInt(document.getElementById('defaultMaxReward').value);
+
+            if (defaultMin >= defaultMax) {
+                alert('Minimum reward must be less than maximum reward');
+                return;
+            }
+
+            document.getElementById('minReward').value = defaultMin;
+            document.getElementById('maxReward').value = defaultMax;
+
+            alert('✓ Settings saved successfully!');
+        }
+
+        // Export Transactions
+        function exportTransactions() {
+            let payments = JSON.parse(localStorage.getItem('scratchPayPayments')) || [];
+
+            if (payments.length === 0) {
+                alert('No transactions to export');
+                return;
+            }
+
+            let csv = 'Card ID,Amount,Payment ID,Timestamp,Status\n';
+            csv += payments.map(p => 
+                `${p.cardId},₹${p.amount},${p.paymentId},${p.timestamp},${p.status}`
+            ).join('\n');
+
+            // Create download link
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `scratchpay_transactions_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            alert('✓ Transactions exported as CSV');
+        }
+
+        // Clear All Data
+        function clearAllData() {
+            localStorage.removeItem('scratchPayLinks');
+            localStorage.removeItem('scratchPayPayments');
+            localStorage.removeItem('razorpaySettings');
+
+            document.getElementById('linksList').innerHTML = '<div class="no-links-message">No links generated yet</div>';
+            document.getElementById('totalLinks').textContent = '0';
+            document.getElementById('usedLinks').textContent = '0';
+            document.getElementById('walletBalance').textContent = '0';
+
+            alert('✓ All data cleared');
+        }
+
+        // Page Navigation
+        function switchPage(page) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+            // Show selected page
+            document.getElementById(page).classList.add('active');
+            event.target.classList.add('active');
+
+            if (page === 'scratch') {
+                setTimeout(initializeCanvas, 100);
+            } else if (page === 'admin') {
+                updateLinksList();
+                updateStats();
+                updateWalletDisplay();
+                updateSettingsDisplay();
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initializeCanvas();
+            updateStats();
+        });
+
+        // Prevent context menu on canvas
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.id === 'scratchCanvas') {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
